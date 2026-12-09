@@ -278,15 +278,10 @@
       boardEl.innerHTML = '';
       const boardState = chess.board();
 
-      const forward =;
-      const reverse =;
-      const rows = myColor === 'b' ? reverse : forward;
-      const cols = myColor === 'b' ? reverse : forward;
-
       for (let i = 0; i < 8; i++) {
-        const r = rows[i];
+        const r = myColor === 'b' ? 7 - i : i;
         for (let j = 0; j < 8; j++) {
-          const c = cols[j];
+          const c = myColor === 'b' ? 7 - j : j;
           const sqName = String.fromCharCode(97 + c) + (8 - r);
           const sqEl = document.createElement('div');
           const isLight = (r + c) % 2 === 0;
@@ -295,7 +290,8 @@
           if (sqName === selectedSquare) sqEl.classList.add('selected');
           if (validMoves.includes(sqName)) sqEl.classList.add('highlight');
 
-          const piece = boardState[r][c];
+          const rowArr = boardState[r];
+          const piece = rowArr ? rowArr[c] : null;
           if (piece) {
             const symbolKey = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
             sqEl.textContent = pieceSymbols[symbolKey];
@@ -318,3 +314,6 @@
         setStatus('Checkmate! ' + (chess.turn() === 'w' ? 'Black' : 'White') + ' wins!');
       } else if (chess.in_draw()) {
         setStatus('Game Over: Draw!');
+      } else if (chess.in_check()) {
+        setStatus('Check! ' + turnText + ' to move.');
+      } else if (gameActive) {
