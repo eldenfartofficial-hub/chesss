@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Online Name Chess</title>
-  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -75,8 +74,8 @@
       cursor: pointer;
       position: relative;
     }
-    .light { background: #ebecd0; color: #000; }
-    .dark { background: #779556; color: #000; }
+    .light { background: #ebecd0; }
+    .dark { background: #779556; }
     .selected { background: #f6f669 !important; }
     .highlight::after {
       content: "";
@@ -86,7 +85,7 @@
       border-radius: 50%;
       position: absolute;
     }
-    .white-piece { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .white-piece { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
     .black-piece { color: #18181b; text-shadow: 0 1px 1px rgba(255,255,255,0.3); }
     .info-bar {
       display: flex;
@@ -122,197 +121,198 @@
   <div id="board"></div>
 
   <script>
-    const chess = typeof Chess !== 'undefined' ? new Chess() : null;
-    let myName = '';
-    let opponentName = '';
+    // Built-in self-contained Chess Engine (no external libraries needed)
+    let board = [];
+    let turn = 'w';
     let myColor = null;
     let gameActive = false;
-    let selectedSquare = null;
-    let validMoves = [];
-    let pollTimer = null;
+    let selected = null;
+    let legalTargets = [];
+    let movedFlags = {};
+
+    let myName = '';
+    let opponentName = '';
     let lastMsgTime = Math.floor(Date.now() / 1000);
     const seenIds = new Set();
+    const SERVER = 'https:' + 'https://ntfy.sh';
+    const TOPIC_PREFIX = 'name_chess_v3_';
 
-    const SERVER = 'https://ntfy.sh';
-    const TOPIC_PREFIX = 'name_chess_room_9941_';
-
-    const pieceSymbols = {
-      p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚',
-      P: '♙', R: '♖', N: '♘', B: '♗', Q: '♕', K: '♔'
+    const SYMBOLS = {
+      wP: '♙', wR: '♖', wN: '♘', wB: '♗', wQ: '♕', wK: '♔',
+      bP: '♟', bR: '♜', bN: '♞', bB: '♝', bQ: '♛', bK: '♚'
     };
 
-    if (!chess) {
-      setStatus('Error: Chess library failed to load. Check your internet connection.');
-    }
-
-    function setStatus(msg) {
-      document.getElementById('status').textContent = msg;
-    }
-
-    function normalize(name) {
-      return name.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-    }
-
-    async function sendToOpponent(payload) {
-      if (!opponentName) return;
-      try {
-        await fetch(SERVER + TOPIC_PREFIX + opponentName, {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-      } catch (e) {
-        setStatus('Network error sending move: ' + e.message);
+    function initBoard() {
+      const backBlack = ['bR','bN','bB','bQ','bK','bB','bN','bR'];
+      const backWhite = ['wR','wN','wB','wQ','wK','wB','wN','wR'];
+      board = [];
+      for (let r = 0; r < 8; r++) {
+        const row = [];
+        for (let c = 0; c < 8; c++) {
+          if (r === 0) row.push(backBlack[c]);
+          else if (r === 1) row.push('bP');
+          else if (r === 6) row.push('wP');
+          else if (r === 7) row.push(backWhite[c]);
+          else row.push(null);
+        }
+        board.push(row);
       }
+      turn = 'w';
+      selected = null;
+      legalTargets = [];
+      movedFlags = { wK: false, bK: false, wR0: false, wR7: false, bR0: false, bR7: false };
     }
 
-    async function pollMessages() {
-      if (!myName) return;
-      try {
-        const res = await fetch(SERVER + TOPIC_PREFIX + myName + '/json?poll=1&since=' + lastMsgTime);
-        if (res.ok) {
-          const text = await res.text();
-          const lines = text.trim().split('\n');
-          for (const line of lines) {
-            if (!line) continue;
-            const packet = JSON.parse(line);
-            if (packet.id && !seenIds.has(packet.id)) {
-              seenIds.add(packet.id);
-              if (packet.time) lastMsgTime = Math.max(lastMsgTime, packet.time);
-              if (packet.message) {
-                const data = JSON.parse(packet.message);
-                handleIncomingMessage(data);
-              }
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => row.slice());
+    }
+
+    function getPseudoMoves(b, r, c, flags) {
+      const p = b[r][c];
+      if (!p) return [];
+      const color = p[0];
+      const type = p[1];
+      const opp = color === 'w' ? 'b' : 'w';
+      const moves = [];
+
+      const addSlide = (dr, dc) => {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          if (!b[nr][nc]) {
+            moves.push({ r: nr, c: nc });
+          } else {
+            if (b[nr][nc][0] === opp) moves.push({ r: nr, c: nc });
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      };
+
+      if (type === 'P') {
+        const dir = color === 'w' ? -1 : 1;
+        const startRow = color === 'w' ? 6 : 1;
+        if (inBounds(r + dir, c) && !b[r + dir][c]) {
+          moves.push({ r: r + dir, c });
+          if (r === startRow && !b[r + 2 * dir][c]) {
+            moves.push({ r: r + 2 * dir, c });
+          }
+        }
+        for (const dc of [-1, 1]) {
+          if (inBounds(r + dir, c + dc) && b[r + dir][c + dc] && b[r + dir][c + dc][0] === opp) {
+            moves.push({ r: r + dir, c: c + dc });
+          }
+        }
+      } else if (type === 'N') {
+        const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        for (const [dr, dc] of jumps) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc][0] === opp)) {
+            moves.push({ r: nr, c: nc });
+          }
+        }
+      } else if (type === 'B') {
+        addSlide(-1,-1); addSlide(-1,1); addSlide(1,-1); addSlide(1,1);
+      } else if (type === 'R') {
+        addSlide(-1,0); addSlide(1,0); addSlide(0,-1); addSlide(0,1);
+      } else if (type === 'Q') {
+        addSlide(-1,-1); addSlide(-1,1); addSlide(1,-1); addSlide(1,1);
+        addSlide(-1,0); addSlide(1,0); addSlide(0,-1); addSlide(0,1);
+      } else if (type === 'K') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc][0] === opp)) {
+              moves.push({ r: nr, c: nc });
             }
           }
         }
-      } catch (e) {
-        // Ignore transient network hiccups during polling
-      }
-    }
-
-    document.getElementById('registerBtn').addEventListener('click', async () => {
-      const clean = normalize(document.getElementById('myName').value);
-      if (!clean) {
-        setStatus('Please enter a valid name (letters or numbers).');
-        return;
-      }
-
-      myName = clean;
-      const regBtn = document.getElementById('registerBtn');
-      regBtn.disabled = true;
-      setStatus('Going online...');
-
-      try {
-        // Test connection to server
-        const testRes = await fetch(SERVER + TOPIC_PREFIX + myName + '/json?poll=1&since=all');
-        if (!testRes.ok) throw new Error('Server status ' + testRes.status);
-
-        lastMsgTime = Math.floor(Date.now() / 1000);
-        document.getElementById('myName').disabled = true;
-        document.getElementById('opponentName').disabled = false;
-        document.getElementById('connectBtn').disabled = false;
-        setStatus('Online as "' + myName + '". Share this exact name with a friend!');
-
-        pollTimer = setInterval(pollMessages, 1500);
-      } catch (e) {
-        setStatus('Could not connect: ' + e.message);
-        regBtn.disabled = false;
-      }
-    });
-
-    document.getElementById('connectBtn').addEventListener('click', async () => {
-      const target = normalize(document.getElementById('opponentName').value);
-      if (!target) {
-        setStatus("Enter your opponent's name.");
-        return;
-      }
-      if (target === myName) {
-        setStatus('You cannot challenge yourself.');
-        return;
-      }
-
-      opponentName = target;
-      setStatus('Challenging "' + opponentName + '"...');
-      await sendToOpponent({ type: 'challenge', from: myName });
-    });
-
-    function handleIncomingMessage(data) {
-      if (data.type === 'challenge') {
-        opponentName = data.from;
-        document.getElementById('opponentName').value = opponentName;
-        startMatch('b');
-        sendToOpponent({ type: 'accept', from: myName });
-      } else if (data.type === 'accept' && data.from === opponentName) {
-        startMatch('w');
-      } else if (data.type === 'move' && data.from === opponentName && gameActive) {
-        chess.move(data.move);
-        selectedSquare = null;
-        validMoves = [];
-        renderBoard();
-      }
-    }
-
-    function startMatch(color) {
-      chess.reset();
-      myColor = color;
-      gameActive = true;
-      selectedSquare = null;
-      validMoves = [];
-      document.getElementById('opponentName').disabled = true;
-      document.getElementById('connectBtn').disabled = true;
-      document.getElementById('roleLabel').textContent =
-        'You: ' + (myColor === 'w' ? 'White ♔' : 'Black ♚');
-      setStatus('Match started against "' + opponentName + '"!');
-      renderBoard();
-    }
-
-    function handleSquareClick(square) {
-      if (!gameActive || !chess) return;
-      if (chess.turn() !== myColor) return;
-      if (chess.game_over()) return;
-
-      if (selectedSquare && validMoves.includes(square)) {
-        const moveObj = { from: selectedSquare, to: square, promotion: 'q' };
-        const result = chess.move(moveObj);
-        if (result) {
-          sendToOpponent({ type: 'move', from: myName, move: moveObj });
-          selectedSquare = null;
-          validMoves = [];
-          renderBoard();
-          return;
+        // Castling
+        const homeRow = color === 'w' ? 7 : 0;
+        if (r === homeRow && c === 4 && !flags[color + 'K']) {
+          if (!flags[color + 'R7'] && !b[homeRow][5] && !b[homeRow][6] && b[homeRow][7] === color + 'R') {
+            moves.push({ r: homeRow, c: 6, castle: 'K' });
+          }
+          if (!flags[color + 'R0'] && !b[homeRow][3] && !b[homeRow][2] && !b[homeRow][1] && b[homeRow][0] === color + 'R') {
+            moves.push({ r: homeRow, c: 2, castle: 'Q' });
+          }
         }
       }
-
-      const piece = chess.get(square);
-      if (piece && piece.color === myColor) {
-        selectedSquare = square;
-        const moves = chess.moves({ square: square, verbose: true });
-        validMoves = moves.map(m => m.to);
-      } else {
-        selectedSquare = null;
-        validMoves = [];
-      }
-      renderBoard();
+      return moves;
     }
 
-    function renderBoard() {
-      if (!chess) return;
-      const boardEl = document.getElementById('board');
-      boardEl.innerHTML = '';
-      const boardState = chess.board();
+    function isKingInCheck(b, color) {
+      let kr = -1, kc = -1;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (b[r][c] === color + 'K') { kr = r; kc = c; }
+        }
+      }
+      const opp = color === 'w' ? 'b' : 'w';
+      const dummyFlags = { wK: true, bK: true };
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (b[r][c] && b[r][c][0] === opp) {
+            const attacks = getPseudoMoves(b, r, c, dummyFlags);
+            if (attacks.some(m => m.r === kr && m.c === kc)) return true;
+          }
+        }
+      }
+      return false;
+    }
 
-      for (let i = 0; i < 8; i++) {
-        const r = myColor === 'b' ? 7 - i : i;
-        for (let j = 0; j < 8; j++) {
-          const c = myColor === 'b' ? 7 - j : j;
-          const sqName = String.fromCharCode(97 + c) + (8 - r);
-          const sqEl = document.createElement('div');
-          const isLight = (r + c) % 2 === 0;
-          sqEl.className = 'square ' + (isLight ? 'light' : 'dark');
+    function applyMoveToBoard(b, fromR, fromC, toR, toC) {
+      const nb = cloneBoard(b);
+      const piece = nb[fromR][fromC];
+      nb[toR][toC] = piece;
+      nb[fromR][fromC] = null;
+      // Pawn promotion to Queen
+      if (piece === 'wP' && toR === 0) nb[toR][toC] = 'wQ';
+      if (piece === 'bP' && toR === 7) nb[toR][toC] = 'bQ';
+      // Castling rook move
+      if (piece && piece[1] === 'K' && Math.abs(toC - fromC) === 2) {
+        if (toC === 6) { nb[fromR][5] = nb[fromR][7]; nb[fromR][7] = null; }
+        if (toC === 2) { nb[fromR][3] = nb[fromR][0]; nb[fromR][0] = null; }
+      }
+      return nb;
+    }
 
-          if (sqName === selectedSquare) sqEl.classList.add('selected');
-          if (validMoves.includes(sqName)) sqEl.classList.add('highlight');
+    function getLegalMoves(r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const color = p[0];
+      const pseudo = getPseudoMoves(board, r, c, movedFlags);
+      return pseudo.filter(m => {
+        if (m.castle) {
+          if (isKingInCheck(board, color)) return false;
+          const stepC = m.c === 6 ? 5 : 3;
+          const midBoard = applyMoveToBoard(board, r, c, r, stepC);
+          if (isKingInCheck(midBoard, color)) return false;
+        }
+        const testBoard = applyMoveToBoard(board, r, c, m.r, m.c);
+        return !isKingInCheck(testBoard, color);
+      });
+    }
 
-          const rowArr = boardState[r];
-          const piece = rowArr ? rowArr[c] : null;
-          if (piece) {
+    function hasAnyLegalMove(color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] && board[r][c][0] === color) {
+            if (getLegalMoves(r, c).length > 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function commitMove(fromR, fromC, toR, toC) {
+      const piece = board[fromR][fromC];
+      if (piece === 'wK') movedFlags.wK = true;
+      if (piece === 'bK') movedFlags.bK = true;
+      if (fromR === 7 && fromC === 0) movedFlags.wR0 = true;
+      if (fromR === 7 && fromC === 7) movedFlags.wR7 = true;
