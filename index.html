@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Online Name Chess</title>
   <script src="https://cloudflare.com"></script>
-  <script src="https://unpkg.com"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -55,6 +55,7 @@
       color: #a5b4fc;
       margin-top: 8px;
       min-height: 1.2em;
+      word-break: break-word;
     }
     #board {
       display: grid;
@@ -111,7 +112,7 @@
       <input type="text" id="opponentName" placeholder="Opponent's exact name..." disabled />
       <button id="connectBtn" class="secondary" disabled>Challenge</button>
     </div>
-    <div id="status">Step 1: Enter a name and click "Go Online".</div>
+    <div id="status">Loading chess engine...</div>
   </div>
 
   <div class="info-bar">
@@ -122,7 +123,19 @@
   <div id="board"></div>
 
   <script>
-    const chess = new Chess();
+    window.addEventListener('error', (e) => {
+      document.getElementById('status').textContent = 'Page error: ' + e.message;
+    });
+
+    if (typeof Chess === 'undefined') {
+      document.getElementById('status').textContent = 'Error: chess.js library was blocked by your network.';
+    } else if (typeof mqtt === 'undefined') {
+      document.getElementById('status').textContent = 'Error: mqtt.js library was blocked by your network.';
+    } else {
+      document.getElementById('status').textContent = 'Step 1: Enter a name and click "Go Online".';
+    }
+
+    const chess = typeof Chess !== 'undefined' ? new Chess() : null;
     let client = null;
     let myName = '';
     let opponentName = '';
@@ -131,11 +144,17 @@
     let selectedSquare = null;
     let validMoves = [];
 
-    const TOPIC_PREFIX = 'name-chess-live-v1/';
+    const TOPIC_PREFIX = 'name-chess-live-v2/';
     const pieceSymbols = {
       p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚',
       P: '♙', R: '♖', N: '♘', B: '♗', Q: '♕', K: '♔'
     };
+
+    const BROKERS = [
+      'wss://https://hivemq.com',
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://test.mosquitto.org:8081/mqtt'
+    ];
 
     function setStatus(msg) {
       document.getElementById('status').textContent = msg;
@@ -145,26 +164,38 @@
       return name.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
     }
 
-    document.getElementById('registerBtn').addEventListener('click', () => {
-      const raw = document.getElementById('myName').value;
-      const clean = normalize(raw);
-      if (!clean) {
-        setStatus('Please enter a valid name (letters/numbers).');
+    function tryConnectBroker(index) {
+      if (index >= BROKERS.length) {
+        setStatus('All servers blocked. Your Wi-Fi/firewall is blocking WebSocket connections.');
+        document.getElementById('registerBtn').disabled = false;
         return;
       }
 
-      myName = clean;
-      const regBtn = document.getElementById('registerBtn');
-      regBtn.disabled = true;
-      setStatus('Connecting to live server...');
+      const url = BROKERS[index];
+      setStatus('Connecting (server ' + (index + 1) + '/' + BROKERS.length + ')...');
 
-      client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+      if (client) {
+        try { client.end(true); } catch (e) {}
+      }
+
+      let connected = false;
+      client = mqtt.connect(url, {
         clientId: 'chess_' + myName + '_' + Math.random().toString(16).slice(2, 8),
         clean: true,
-        connectTimeout: 8000
+        connectTimeout: 5000,
+        reconnectPeriod: 0
       });
 
+      const timer = setTimeout(() => {
+        if (!connected) {
+          try { client.end(true); } catch (e) {}
+          tryConnectBroker(index + 1);
+        }
+      }, 5500);
+
       client.on('connect', () => {
+        connected = true;
+        clearTimeout(timer);
         client.subscribe(TOPIC_PREFIX + myName, (err) => {
           if (!err) {
             setStatus('Online as "' + myName + '". Share this exact name with a friend!');
@@ -172,25 +203,37 @@
             document.getElementById('opponentName').disabled = false;
             document.getElementById('connectBtn').disabled = false;
           } else {
-            setStatus('Subscription error. Refresh and try again.');
-            regBtn.disabled = false;
+            setStatus('Subscribe failed: ' + err.message);
+            document.getElementById('registerBtn').disabled = false;
           }
         });
       });
 
-      client.on('error', (err) => {
-        setStatus('Connection error: ' + err.message);
-        regBtn.disabled = false;
+      client.on('error', () => {
+        if (!connected) {
+          clearTimeout(timer);
+          try { client.end(true); } catch (e) {}
+          tryConnectBroker(index + 1);
+        }
       });
 
       client.on('message', (topic, message) => {
         try {
           const data = JSON.parse(message.toString());
           handleIncomingMessage(data);
-        } catch (e) {
-          console.error(e);
-        }
+        } catch (e) {}
       });
+    }
+
+    document.getElementById('registerBtn').addEventListener('click', () => {
+      const clean = normalize(document.getElementById('myName').value);
+      if (!clean) {
+        setStatus('Please enter a valid name (letters or numbers).');
+        return;
+      }
+      myName = clean;
+      document.getElementById('registerBtn').disabled = true;
+      tryConnectBroker(0);
     });
 
     document.getElementById('connectBtn').addEventListener('click', () => {
@@ -245,7 +288,7 @@
     }
 
     function handleSquareClick(square) {
-      if (!gameActive) return;
+      if (!gameActive || !chess) return;
       if (chess.turn() !== myColor) return;
       if (chess.game_over()) return;
 
@@ -274,46 +317,9 @@
     }
 
     function renderBoard() {
+      if (!chess) return;
       const boardEl = document.getElementById('board');
       boardEl.innerHTML = '';
       const boardState = chess.board();
 
       for (let i = 0; i < 8; i++) {
-        const r = myColor === 'b' ? 7 - i : i;
-        for (let j = 0; j < 8; j++) {
-          const c = myColor === 'b' ? 7 - j : j;
-          const sqName = String.fromCharCode(97 + c) + (8 - r);
-          const sqEl = document.createElement('div');
-          const isLight = (r + c) % 2 === 0;
-          sqEl.className = 'square ' + (isLight ? 'light' : 'dark');
-
-          if (sqName === selectedSquare) sqEl.classList.add('selected');
-          if (validMoves.includes(sqName)) sqEl.classList.add('highlight');
-
-          const rowArr = boardState[r];
-          const piece = rowArr ? rowArr[c] : null;
-          if (piece) {
-            const symbolKey = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
-            sqEl.textContent = pieceSymbols[symbolKey];
-            sqEl.classList.add(piece.color === 'w' ? 'white-piece' : 'black-piece');
-          }
-
-          sqEl.addEventListener('click', () => handleSquareClick(sqName));
-          boardEl.appendChild(sqEl);
-        }
-      }
-
-      updateTurnStatus();
-    }
-
-    function updateTurnStatus() {
-      const turnText = chess.turn() === 'w' ? 'White' : 'Black';
-      document.getElementById('turnLabel').textContent = 'Turn: ' + turnText;
-
-      if (chess.in_checkmate()) {
-        setStatus('Checkmate! ' + (chess.turn() === 'w' ? 'Black' : 'White') + ' wins!');
-      } else if (chess.in_draw()) {
-        setStatus('Game Over: Draw!');
-      } else if (chess.in_check()) {
-        setStatus('Check! ' + turnText + ' to move.');
-      } else if (gameActive) {
