@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Name Chess</title>
+  <title>Online Name Chess v5</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -99,7 +99,7 @@
 </head>
 <body>
 
-  <h1>♟️ Online Name Chess</h1>
+  <h1>♟️ Online Name Chess v5</h1>
 
   <div class="panel">
     <div class="row">
@@ -121,8 +121,6 @@
   <div id="board"></div>
 
   <script>
-    // 64-character board string (no square brackets used anywhere in JS!)
-    // Uppercase = White (RNBQKBNR / PPPPPPPP), Lowercase = Black (rnbqkbnr / pppppppp), '.' = Empty
     const START_POS =
       "rnbqkbnr" +
       "pppppppp" +
@@ -146,7 +144,7 @@
     let lastMsgTime = Math.floor(Date.now() / 1000);
     const seenIds = new Set();
     const SERVER = "https:" + "https://ntfy.sh";
-    const TOPIC_PREFIX = "name_chess_v4_";
+    const TOPIC_PREFIX = "name_chess_v5_";
 
     const SYMBOLS = {
       P: "♙", R: "♖", N: "♘", B: "♗", Q: "♕", K: "♔",
@@ -240,7 +238,7 @@
         }
         const homeRow = color === "w" ? 7 : 0;
         const rookChar = color === "w" ? "R" : "r";
-        if (r === homeRow && c === 4 && !flags.wK && color === "w" || r === homeRow && c === 4 && !flags.bK && color === "b") {
+        if ((r === homeRow && c === 4 && !flags.wK && color === "w") || (r === homeRow && c === 4 && !flags.bK && color === "b")) {
           const r7Moved = color === "w" ? flags.wR7 : flags.bR7;
           const r0Moved = color === "w" ? flags.wR0 : flags.bR0;
           if (!r7Moved && getPiece(b, homeRow, 5) === "." && getPiece(b, homeRow, 6) === "." && getPiece(b, homeRow, 7) === rookChar) {
@@ -309,3 +307,11 @@
           if (isKingInCheck(midBoard, color)) continue;
         }
         const testBoard = applyMove(boardStr, r, c, m.r, m.c);
+        if (!isKingInCheck(testBoard, color)) {
+          legal.push(m);
+        }
+      }
+      return legal;
+    }
+
+    function hasAnyLegalMove(color) {
