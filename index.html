@@ -1,313 +1,305 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Name Chess v6</title>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      background: #1e1e24;
-      color: #f4f4f6;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-      margin: 0;
-    }
-    h1 { margin-bottom: 10px; font-size: 1.6rem; }
-    .panel {
-      background: #2b2b36;
-      padding: 15px 20px;
-      border-radius: 10px;
-      width: 100%;
-      max-width: 440px;
-      margin-bottom: 15px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    }
-    .row { display: flex; gap: 8px; margin-bottom: 10px; }
-    .row:last-child { margin-bottom: 0; }
-    input {
-      flex: 1;
-      padding: 10px;
-      border-radius: 6px;
-      border: 1px solid #444;
-      background: #1e1e24;
-      color: #fff;
-      font-size: 1rem;
-    }
-    button {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 6px;
-      background: #4caf50;
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 0.95rem;
-    }
-    button:disabled { background: #555; cursor: not-allowed; }
-    button.secondary { background: #3b82f6; }
-    #status {
-      font-size: 0.95rem;
-      color: #a5b4fc;
-      margin-top: 8px;
-      min-height: 1.2em;
-      word-break: break-word;
-    }
-    #board {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      width: 100%;
-      max-width: 440px;
-      aspect-ratio: 1 / 1;
-      border: 4px solid #3f3f4e;
-      border-radius: 6px;
-      overflow: hidden;
-      user-select: none;
-    }
-    .square {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(28px, 8vw, 44px);
-      cursor: pointer;
-      position: relative;
-    }
-    .light { background: #ebecd0; }
-    .dark { background: #779556; }
-    .selected { background: #f6f669 !important; }
-    .highlight::after {
-      content: "";
-      width: 28%;
-      height: 28%;
-      background: rgba(0, 0, 0, 0.25);
-      border-radius: 50%;
-      position: absolute;
-    }
-    .white-piece { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
-    .black-piece { color: #18181b; text-shadow: 0 1px 1px rgba(255,255,255,0.3); }
-    .info-bar {
-      display: flex;
-      justify-content: space-between;
-      width: 100%;
-      max-width: 440px;
-      margin-bottom: 8px;
-      font-weight: bold;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Multiplayer Chess</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101827;color:white;
+ font-family:Arial,sans-serif;text-align:center;padding:20px
+}
+h1{color:#f5c451}
+.panel{
+ max-width:440px;margin:15px auto;padding:20px;
+ background:#1e293b;border-radius:15px
+}
+input,button{
+ padding:12px;border:0;border-radius:8px;
+ font-size:16px;margin:5px
+}
+input{width:85%;background:#fff}
+button{background:#e9b949;color:#171717;font-weight:bold;cursor:pointer}
+button:hover{background:#ffd66b}
+#game{display:none;max-width:510px;margin:auto}
+#board{
+ display:grid;grid-template-columns:repeat(8,1fr);
+ width:100%;aspect-ratio:1;border:5px solid #563b29
+}
+.square{
+ aspect-ratio:1;display:flex;align-items:center;
+ justify-content:center;font-size:clamp(25px,8vw,53px);
+ cursor:pointer;position:relative;user-select:none
+}
+.light{background:#f0d9b5;color:#111}
+.dark{background:#b58863;color:#111}
+.selected{background:#f5dc46!important}
+.target:after{
+ content:"";width:25%;height:25%;border-radius:50%;
+ background:#39834b;position:absolute;opacity:.8
+}
+#status{padding:14px;color:#f5c451;font-weight:bold}
+.players{display:flex;justify-content:space-between;gap:10px}
+.player{background:#29364b;padding:12px;border-radius:9px;flex:1}
+#room{color:#f5c451;font-size:20px;font-weight:bold}
+.small{color:#b9c5d5;font-size:13px}
+</style>
 </head>
 <body>
 
-  <h1>♟️ Online Name Chess v6</h1>
+<h1>♟ ONLINE CHESS ♟</h1>
+<p>Play chess with friends anywhere!</p>
 
-  <div class="panel">
-    <div class="row">
-      <input type="text" id="myName" placeholder="Enter your unique name..." />
-      <button id="registerBtn">Go Online</button>
-    </div>
-    <div class="row">
-      <input type="text" id="opponentName" placeholder="Opponent's exact name..." disabled />
-      <button id="connectBtn" class="secondary" disabled>Challenge</button>
-    </div>
-    <div id="status">Step 1: Enter a name and click "Go Online".</div>
-  </div>
+<div class="panel" id="lobby">
+ <h2>Enter Your Name</h2>
+ <input id="name" placeholder="Your name" maxlength="20">
 
-  <div class="info-bar">
-    <span id="roleLabel">You: Spectator</span>
-    <span id="turnLabel">Turn: White</span>
-  </div>
+ <h3>Create a Game</h3>
+ <button onclick="createGame()">CREATE ROOM</button>
 
-  <div id="board"></div>
+ <h3>Join a Game</h3>
+ <input id="roomInput" placeholder="Enter room code">
+ <br>
+ <button onclick="joinGame()">JOIN ROOM</button>
 
-  <script>
-    const START_POS =
-      "rnbqkbnr" +
-      "pppppppp" +
-      "........" +
-      "........" +
-      "........" +
-      "........" +
-      "PPPPPPPP" +
-      "RNBQKBNR";
+ <p class="small" id="message">Create a room or join your friend's room.</p>
+</div>
 
-    let boardStr = START_POS;
-    let turn = "w";
-    let myColor = null;
-    let gameActive = false;
-    let selectedIdx = -1;
-    let legalIndices = new Set();
-    let moved = { wK: false, bK: false, wR0: false, wR7: false, bR0: false, bR7: false };
+<div id="game">
+ <div class="players">
+  <div class="player">♔ White<br><b id="whiteName">Waiting...</b></div>
+  <div class="player">♚ Black<br><b id="blackName">Waiting...</b></div>
+ </div>
 
-    let myName = "";
-    let opponentName = "";
-    let lastMsgTime = Math.floor(Date.now() / 1000);
-    const seenIds = new Set();
+ <p>Room: <span id="room">---</span></p>
+ <p id="turn">Waiting for opponent...</p>
+ <div id="board"></div>
+ <div id="status">Game starting...</div>
+ <button onclick="location.reload()">LEAVE GAME</button>
+</div>
 
-    // Built via char codes so no URL text can ever be altered
-    const SLASH = String.fromCharCode(47);
-    const DOT = String.fromCharCode(46);
-    const COLON = String.fromCharCode(58);
-    const SERVER = "https" + COLON + SLASH + SLASH + "ntfy" + DOT + "sh" + SLASH;
-    const TOPIC_PREFIX = "name_chess_v6_";
+<script>
+let peer,conn,chess;
+let myName="",roomCode="",myColor="";
+let selected=null;
+let gameStarted=false;
 
-    const SYMBOLS = {
-      P: "♙", R: "♖", N: "♘", B: "♗", Q: "♕", K: "♔",
-      p: "♟", r: "♜", n: "♞", b: "♝", q: "♛", k: "♚"
-    };
+const pieces={
+ r:"♜",n:"♞",b:"♝",q:"♛",k:"♚",p:"♟",
+ R:"♖",N:"♘",B:"♗",Q:"♕",K:"♔",P:"♙"
+};
 
-    function getPiece(b, r, c) {
-      return b.charAt(r * 8 + c);
-    }
+function send(data){
+ if(conn && conn.open) conn.send(data);
+}
 
-    function setPiece(b, r, c, ch) {
-      const idx = r * 8 + c;
-      return b.substring(0, idx) + ch + b.substring(idx + 1);
-    }
+function createGame(){
+ myName=document.getElementById("name").value.trim();
+ if(!myName)return alert("Enter your name first!");
 
-    function pieceColor(ch) {
-      if (ch === DOT) return null;
-      return ch === ch.toUpperCase() ? "w" : "b";
-    }
+ roomCode=Math.random().toString(36).substring(2,8).toUpperCase();
+ myColor="w";
+ document.getElementById("message").innerText="Creating room...";
 
-    function inBounds(r, c) {
-      return r >= 0 && r < 8 && c >= 0 && c < 8;
-    }
+ peer=new Peer("chess-"+roomCode);
 
-    function getPseudoMoves(b, r, c, flags) {
-      const ch = getPiece(b, r, c);
-      if (ch === DOT) return new Array();
-      const color = pieceColor(ch);
-      const opp = color === "w" ? "b" : "w";
-      const type = ch.toUpperCase();
-      const moves = new Array();
+ peer.on("open",()=>{
+  document.getElementById("message").innerText="Room created!";
+  startGame();
+ });
 
-      const addSlide = (dr, dc) => {
-        let nr = r + dr, nc = c + dc;
-        while (inBounds(nr, nc)) {
-          const target = getPiece(b, nr, nc);
-          if (target === DOT) {
-            moves.push({ r: nr, c: nc });
-          } else {
-            if (pieceColor(target) === opp) moves.push({ r: nr, c: nc });
-            break;
-          }
-          nr += dr;
-          nc += dc;
-        }
-      };
+ peer.on("connection",connection=>{
+  if(conn){connection.close();return}
+  conn=connection;
+  setupConnection();
+ });
 
-      if (type === "P") {
-        const dir = color === "w" ? -1 : 1;
-        const startRow = color === "w" ? 6 : 1;
-        if (inBounds(r + dir, c) && getPiece(b, r + dir, c) === DOT) {
-          moves.push({ r: r + dir, c: c });
-          if (r === startRow && getPiece(b, r + 2 * dir, c) === DOT) {
-            moves.push({ r: r + 2 * dir, c: c });
-          }
-        }
-        for (let dc = -1; dc <= 1; dc += 2) {
-          if (inBounds(r + dir, c + dc)) {
-            const diag = getPiece(b, r + dir, c + dc);
-            if (diag !== DOT && pieceColor(diag) === opp) {
-              moves.push({ r: r + dir, c: c + dc });
-            }
-          }
-        }
-      } else if (type === "N") {
-        const deltas = "-2,-1;-2,1;-1,-2;-1,2;1,-2;1,2;2,-1;2,1".split(";");
-        for (const pair of deltas) {
-          const parts = pair.split(",");
-          const nr = r + Number(parts.at(0));
-          const nc = c + Number(parts.at(1));
-          if (inBounds(nr, nc) && pieceColor(getPiece(b, nr, nc)) !== color) {
-            moves.push({ r: nr, c: nc });
-          }
-        }
-      } else if (type === "B") {
-        addSlide(-1, -1); addSlide(-1, 1); addSlide(1, -1); addSlide(1, 1);
-      } else if (type === "R") {
-        addSlide(-1, 0); addSlide(1, 0); addSlide(0, -1); addSlide(0, 1);
-      } else if (type === "Q") {
-        addSlide(-1, -1); addSlide(-1, 1); addSlide(1, -1); addSlide(1, 1);
-        addSlide(-1, 0); addSlide(1, 0); addSlide(0, -1); addSlide(0, 1);
-      } else if (type === "K") {
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (dr === 0 && dc === 0) continue;
-            const nr = r + dr, nc = c + dc;
-            if (inBounds(nr, nc) && pieceColor(getPiece(b, nr, nc)) !== color) {
-              moves.push({ r: nr, c: nc });
-            }
-          }
-        }
-        const homeRow = color === "w" ? 7 : 0;
-        const rookChar = color === "w" ? "R" : "r";
-        if ((r === homeRow && c === 4 && !flags.wK && color === "w") || (r === homeRow && c === 4 && !flags.bK && color === "b")) {
-          const r7Moved = color === "w" ? flags.wR7 : flags.bR7;
-          const r0Moved = color === "w" ? flags.wR0 : flags.bR0;
-          if (!r7Moved && getPiece(b, homeRow, 5) === DOT && getPiece(b, homeRow, 6) === DOT && getPiece(b, homeRow, 7) === rookChar) {
-            moves.push({ r: homeRow, c: 6, castle: "K" });
-          }
-          if (!r0Moved && getPiece(b, homeRow, 3) === DOT && getPiece(b, homeRow, 2) === DOT && getPiece(b, homeRow, 1) === DOT && getPiece(b, homeRow, 0) === rookChar) {
-            moves.push({ r: homeRow, c: 2, castle: "Q" });
-          }
-        }
-      }
-      return moves;
-    }
+ peer.on("error",e=>{
+  document.getElementById("message").innerText="Connection error: "+e.type;
+ });
+}
 
-    function isKingInCheck(b, color) {
-      const kingChar = color === "w" ? "K" : "k";
-      const kIdx = b.indexOf(kingChar);
-      const kr = Math.floor(kIdx / 8);
-      const kc = kIdx % 8;
-      const opp = color === "w" ? "b" : "w";
-      const noCastle = { wK: true, bK: true };
+function joinGame(){
+ myName=document.getElementById("name").value.trim();
+ roomCode=document.getElementById("roomInput").value.trim().toUpperCase();
 
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          if (pieceColor(getPiece(b, r, c)) === opp) {
-            const attacks = getPseudoMoves(b, r, c, noCastle);
-            for (const m of attacks) {
-              if (m.r === kr && m.c === kc) return true;
-            }
-          }
-        }
-      }
-      return false;
-    }
+ if(!myName)return alert("Enter your name!");
+ if(!roomCode)return alert("Enter a room code!");
 
-    function applyMove(b, fromR, fromC, toR, toC) {
-      let nb = b;
-      const ch = getPiece(nb, fromR, fromC);
-      nb = setPiece(nb, toR, toC, ch);
-      nb = setPiece(nb, fromR, fromC, DOT);
-      if (ch === "P" && toR === 0) nb = setPiece(nb, toR, toC, "Q");
-      if (ch === "p" && toR === 7) nb = setPiece(nb, toR, toC, "q");
-      if (ch.toUpperCase() === "K" && Math.abs(toC - fromC) === 2) {
-        if (toC === 6) {
-          nb = setPiece(nb, fromR, 5, getPiece(nb, fromR, 7));
-          nb = setPiece(nb, fromR, 7, DOT);
-        } else if (toC === 2) {
-          nb = setPiece(nb, fromR, 3, getPiece(nb, fromR, 0));
-          nb = setPiece(nb, fromR, 0, DOT);
-        }
-      }
-      return nb;
-    }
+ myColor="b";
+ document.getElementById("message").innerText="Connecting...";
 
-    function getLegalMoves(r, c) {
-      const ch = getPiece(boardStr, r, c);
-      const color = pieceColor(ch);
-      if (!color) return new Array();
-      const pseudo = getPseudoMoves(boardStr, r, c, moved);
-      const legal = new Array();
+ peer=new Peer();
 
-      for (const m of pseudo) {
-        if (m.castle) {
-          if (isKingInCheck(boardStr, color)) continue;
-          const midC = m.c === 6 ? 5 : 3;
-          const midBoard = applyMove(boardStr, r, c, r, midC);
-          if (isKingInCheck(midBoard, color)) continue;
-        }
+ peer.on("open",()=>{
+  conn=peer.connect("chess-"+roomCode);
+  setupConnection();
+ });
+
+ peer.on("error",e=>{
+  document.getElementById("message").innerText="Could not connect: "+e.type;
+ });
+}
+
+function setupConnection(){
+ conn.on("open",()=>{
+  if(myColor==="w"){
+   send({type:"hello",name:myName});
+   startGame();
+  }else{
+   send({type:"hello",name:myName});
+  }
+ });
+
+ conn.on("data",data=>{
+  if(data.type==="hello"){
+   if(myColor==="w"){
+    document.getElementById("blackName").innerText=data.name;
+    send({type:"start",white:myName,black:data.name});
+   }else{
+    document.getElementById("whiteName").innerText=data.name;
+    document.getElementById("blackName").innerText=myName;
+    startGame();
+   }
+  }
+
+  if(data.type==="start"){
+   document.getElementById("whiteName").innerText=data.white;
+   document.getElementById("blackName").innerText=data.black;
+  }
+
+  if(data.type==="move"){
+   if(!chess || chess.game_over())return;
+   if(chess.move(data.move)){
+    selected=null;
+    render();
+   }
+  }
+
+  if(data.type==="reset"){
+   chess.reset();
+   render();
+  }
+ });
+
+ conn.on("close",()=>{
+  document.getElementById("status").innerText="Opponent disconnected.";
+ });
+
+ conn.on("error",()=>{
+  document.getElementById("status").innerText="Connection problem.";
+ });
+}
+
+function startGame(){
+ if(gameStarted)return;
+ gameStarted=true;
+ chess=new Chess();
+
+ document.getElementById("lobby").style.display="none";
+ document.getElementById("game").style.display="block";
+ document.getElementById("room").innerText=roomCode;
+
+ if(myColor==="w")
+  document.getElementById("whiteName").innerText=myName;
+ else
+  document.getElementById("blackName").innerText=myName;
+
+ render();
+}
+
+function render(){
+ const board=document.getElementById("board");
+ board.innerHTML="";
+ const matrix=chess.board();
+
+ let rows=myColor==="w"
+  ?[0,1,2,3,4,5,6,7]
+  :[7,6,5,4,3,2,1,0];
+
+ rows.forEach(r=>{
+  let cols=myColor==="w"
+   ?[0,1,2,3,4,5,6,7]
+   :[7,6,5,4,3,2,1,0];
+
+  cols.forEach(c=>{
+   const square=document.createElement("div");
+   const piece=matrix[r][c];
+   const file="abcdefgh"[c];
+   const rank=8-r;
+   const squareName=file+rank;
+
+   square.className="square "+((r+c)%2===0?"light":"dark");
+
+   if(selected===squareName)square.classList.add("selected");
+
+   if(selected){
+    const moves=chess.moves({square:selected,verbose:true});
+    if(moves.some(m=>m.to===squareName))
+     square.classList.add("target");
+   }
+
+   square.textContent=piece?pieces[
+    piece.color==="w"?piece.type.toUpperCase():piece.type
+   ]:"";
+
+   square.onclick=()=>clickSquare(squareName);
+   board.appendChild(square);
+  });
+ });
+
+ updateStatus();
+}
+
+function clickSquare(sq){
+ if(chess.game_over())return;
+
+ if(chess.turn()!==myColor)return;
+
+ const piece=chess.get(sq);
+
+ if(selected){
+  const move=chess.move({from:selected,to:sq,promotion:"q"});
+
+  if(move){
+   send({type:"move",move:{
+    from:move.from,to:move.to,
+    promotion:move.promotion
+   }});
+   selected=null;
+   render();
+   return;
+  }
+ }
+
+ if(piece && piece.color===myColor){
+  selected=sq;
+ }else{
+  selected=null;
+ }
+ render();
+}
+
+function updateStatus(){
+ const status=document.getElementById("status");
+ const turn=document.getElementById("turn");
+
+ if(chess.game_over()){
+  if(chess.in_checkmate()){
+   status.innerText="CHECKMATE! "+(chess.turn()==="w"?"Black":"White")+" wins!";
+  }else{
+   status.innerText="GAME DRAW!";
+  }
+ }else{
+  status.innerText=chess.in_check()?"CHECK!":"Game in progress";
+ }
+
+ turn.innerText=chess.turn()==="w"?"White's turn":"Black's turn";
+}
+</script>
+</body>
+</html>
