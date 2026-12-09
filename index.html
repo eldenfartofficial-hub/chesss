@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Name Chess</title>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #1e1e24;
+      color: #f4f4f6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      margin: 0;
+    }
+    h1 { margin-bottom: 10px; font-size: 1.6rem; }
+    .panel {
+      background: #2b2b36;
+      padding: 15px 20px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 440px;
+      margin-bottom: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+    input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #1e1e24;
+      color: #fff;
+      font-size: 1rem;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #4caf50;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button:disabled { background: #555; cursor: not-allowed; }
+    button.secondary { background: #3b82f6; }
+    #status {
+      font-size: 0.95rem;
+      color: #a5b4fc;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      border: 4px solid #3f3f4e;
+      border-radius: 6px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(28px, 8vw, 44px);
+      cursor: pointer;
+      position: relative;
+    }
+    .light { background: #ebecd0; color: #000; }
+    .dark { background: #779556; color: #000; }
+    .selected { background: #f6f669 !important; }
+    .highlight::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 50%;
+      position: absolute;
+    }
+    .white-piece { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .black-piece { color: #18181b; text-shadow: 0 1px 1px rgba(255,255,255,0.3); }
+    .info-bar {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 440px;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>♟️ Online Name Chess</h1>
+
+  <div class="panel">
+    <div class="row">
+      <input type="text" id="myName" placeholder="Enter your unique name..." />
+      <button id="registerBtn">Go Online</button>
+    </div>
+    <div class="row">
+      <input type="text" id="opponentName" placeholder="Opponent's exact name..." disabled />
+      <button id="connectBtn" class="secondary" disabled>Challenge</button>
+    </div>
+    <div id="status">Step 1: Enter a name and click "Go Online".</div>
+  </div>
+
+  <div class="info-bar">
+    <span id="roleLabel">You: Spectator</span>
+    <span id="turnLabel">Turn: White</span>
+  </div>
+
+  <div id="board"></div>
+
+  <script>
+    const chess = new Chess();
+    let client = null;
+    let myName = '';
+    let opponentName = '';
+    let myColor = null;
+    let gameActive = false;
+    let selectedSquare = null;
+    let validMoves = [];
+
+    const TOPIC_PREFIX = 'name-chess-live-v1/';
+    const pieceSymbols = {
+      p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚',
+      P: '♙', R: '♖', N: '♘', B: '♗', Q: '♕', K: '♔'
+    };
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
+    function normalize(name) {
+      return name.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    }
+
+    document.getElementById('registerBtn').addEventListener('click', () => {
+      const raw = document.getElementById('myName').value;
+      const clean = normalize(raw);
+      if (!clean) {
+        setStatus('Please enter a valid name (letters/numbers).');
+        return;
+      }
+
+      myName = clean;
+      const regBtn = document.getElementById('registerBtn');
+      regBtn.disabled = true;
+      setStatus('Connecting to live server...');
+
+      client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+        clientId: 'chess_' + myName + '_' + Math.random().toString(16).slice(2, 8),
+        clean: true,
+        connectTimeout: 8000
+      });
+
+      client.on('connect', () => {
+        client.subscribe(TOPIC_PREFIX + myName, (err) => {
+          if (!err) {
+            setStatus('Online as "' + myName + '". Share this exact name with a friend!');
+            document.getElementById('myName').disabled = true;
+            document.getElementById('opponentName').disabled = false;
+            document.getElementById('connectBtn').disabled = false;
+          } else {
+            setStatus('Subscription error. Refresh and try again.');
+            regBtn.disabled = false;
+          }
+        });
+      });
+
+      client.on('error', (err) => {
+        setStatus('Connection error: ' + err.message);
+        regBtn.disabled = false;
+      });
+
+      client.on('message', (topic, message) => {
+        try {
+          const data = JSON.parse(message.toString());
+          handleIncomingMessage(data);
+        } catch (e) {
+          console.error(e);
+        }
+      });
+    });
+
+    document.getElementById('connectBtn').addEventListener('click', () => {
+      const target = normalize(document.getElementById('opponentName').value);
+      if (!target) {
+        setStatus("Enter your opponent's name.");
+        return;
+      }
+      if (target === myName) {
+        setStatus('You cannot challenge yourself.');
+        return;
+      }
+
+      opponentName = target;
+      setStatus('Challenging "' + opponentName + '"...');
+      sendToOpponent({ type: 'challenge', from: myName });
+    });
+
+    function sendToOpponent(payload) {
+      if (!client || !opponentName) return;
+      client.publish(TOPIC_PREFIX + opponentName, JSON.stringify(payload));
+    }
+
+    function handleIncomingMessage(data) {
+      if (data.type === 'challenge') {
+        opponentName = data.from;
+        document.getElementById('opponentName').value = opponentName;
+        startMatch('b');
+        sendToOpponent({ type: 'accept', from: myName });
+      } else if (data.type === 'accept' && data.from === opponentName) {
+        startMatch('w');
+      } else if (data.type === 'move' && data.from === opponentName && gameActive) {
+        chess.move(data.move);
+        selectedSquare = null;
+        validMoves = [];
+        renderBoard();
+      }
+    }
+
+    function startMatch(color) {
+      chess.reset();
+      myColor = color;
+      gameActive = true;
+      selectedSquare = null;
+      validMoves = [];
+      document.getElementById('opponentName').disabled = true;
+      document.getElementById('connectBtn').disabled = true;
+      document.getElementById('roleLabel').textContent =
+        'You: ' + (myColor === 'w' ? 'White ♔' : 'Black ♚');
+      setStatus('Match started against "' + opponentName + '"!');
+      renderBoard();
+    }
+
+    function handleSquareClick(square) {
+      if (!gameActive) return;
+      if (chess.turn() !== myColor) return;
+      if (chess.game_over()) return;
+
+      if (selectedSquare && validMoves.includes(square)) {
+        const moveObj = { from: selectedSquare, to: square, promotion: 'q' };
+        const result = chess.move(moveObj);
+        if (result) {
+          sendToOpponent({ type: 'move', from: myName, move: moveObj });
+          selectedSquare = null;
+          validMoves = [];
+          renderBoard();
+          return;
+        }
+      }
+
+      const piece = chess.get(square);
+      if (piece && piece.color === myColor) {
+        selectedSquare = square;
+        const moves = chess.moves({ square: square, verbose: true });
+        validMoves = moves.map(m => m.to);
+      } else {
+        selectedSquare = null;
+        validMoves = [];
+      }
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+      const boardState = chess.board();
+
+      const forward =;
+      const reverse =;
+      const rows = myColor === 'b' ? reverse : forward;
+      const cols = myColor === 'b' ? reverse : forward;
+
+      for (let i = 0; i < 8; i++) {
+        const r = rows[i];
+        for (let j = 0; j < 8; j++) {
+          const c = cols[j];
+          const sqName = String.fromCharCode(97 + c) + (8 - r);
+          const sqEl = document.createElement('div');
+          const isLight = (r + c) % 2 === 0;
+          sqEl.className = 'square ' + (isLight ? 'light' : 'dark');
+
+          if (sqName === selectedSquare) sqEl.classList.add('selected');
+          if (validMoves.includes(sqName)) sqEl.classList.add('highlight');
+
+          const piece = boardState[r][c];
+          if (piece) {
+            const symbolKey = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
+            sqEl.textContent = pieceSymbols[symbolKey];
+            sqEl.classList.add(piece.color === 'w' ? 'white-piece' : 'black-piece');
+          }
+
+          sqEl.addEventListener('click', () => handleSquareClick(sqName));
+          boardEl.appendChild(sqEl);
+        }
+      }
+
+      updateTurnStatus();
+    }
+
+    function updateTurnStatus() {
+      const turnText = chess.turn() === 'w' ? 'White' : 'Black';
+      document.getElementById('turnLabel').textContent = 'Turn: ' + turnText;
+
+      if (chess.in_checkmate()) {
+        setStatus('Checkmate! ' + (chess.turn() === 'w' ? 'Black' : 'White') + ' wins!');
+      } else if (chess.in_draw()) {
+        setStatus('Game Over: Draw!');
