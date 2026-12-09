@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Name Chess v5</title>
+  <title>Online Name Chess v6</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -99,7 +99,7 @@
 </head>
 <body>
 
-  <h1>♟️ Online Name Chess v5</h1>
+  <h1>♟️ Online Name Chess v6</h1>
 
   <div class="panel">
     <div class="row">
@@ -143,8 +143,13 @@
     let opponentName = "";
     let lastMsgTime = Math.floor(Date.now() / 1000);
     const seenIds = new Set();
-    const SERVER = "https:" + "https://ntfy.sh";
-    const TOPIC_PREFIX = "name_chess_v5_";
+
+    // Built via char codes so no URL text can ever be altered
+    const SLASH = String.fromCharCode(47);
+    const DOT = String.fromCharCode(46);
+    const COLON = String.fromCharCode(58);
+    const SERVER = "https" + COLON + SLASH + SLASH + "ntfy" + DOT + "sh" + SLASH;
+    const TOPIC_PREFIX = "name_chess_v6_";
 
     const SYMBOLS = {
       P: "♙", R: "♖", N: "♘", B: "♗", Q: "♕", K: "♔",
@@ -161,7 +166,7 @@
     }
 
     function pieceColor(ch) {
-      if (ch === ".") return null;
+      if (ch === DOT) return null;
       return ch === ch.toUpperCase() ? "w" : "b";
     }
 
@@ -171,7 +176,7 @@
 
     function getPseudoMoves(b, r, c, flags) {
       const ch = getPiece(b, r, c);
-      if (ch === ".") return new Array();
+      if (ch === DOT) return new Array();
       const color = pieceColor(ch);
       const opp = color === "w" ? "b" : "w";
       const type = ch.toUpperCase();
@@ -181,7 +186,7 @@
         let nr = r + dr, nc = c + dc;
         while (inBounds(nr, nc)) {
           const target = getPiece(b, nr, nc);
-          if (target === ".") {
+          if (target === DOT) {
             moves.push({ r: nr, c: nc });
           } else {
             if (pieceColor(target) === opp) moves.push({ r: nr, c: nc });
@@ -195,16 +200,16 @@
       if (type === "P") {
         const dir = color === "w" ? -1 : 1;
         const startRow = color === "w" ? 6 : 1;
-        if (inBounds(r + dir, c) && getPiece(b, r + dir, c) === ".") {
+        if (inBounds(r + dir, c) && getPiece(b, r + dir, c) === DOT) {
           moves.push({ r: r + dir, c: c });
-          if (r === startRow && getPiece(b, r + 2 * dir, c) === ".") {
+          if (r === startRow && getPiece(b, r + 2 * dir, c) === DOT) {
             moves.push({ r: r + 2 * dir, c: c });
           }
         }
         for (let dc = -1; dc <= 1; dc += 2) {
           if (inBounds(r + dir, c + dc)) {
             const diag = getPiece(b, r + dir, c + dc);
-            if (diag !== "." && pieceColor(diag) === opp) {
+            if (diag !== DOT && pieceColor(diag) === opp) {
               moves.push({ r: r + dir, c: c + dc });
             }
           }
@@ -241,10 +246,10 @@
         if ((r === homeRow && c === 4 && !flags.wK && color === "w") || (r === homeRow && c === 4 && !flags.bK && color === "b")) {
           const r7Moved = color === "w" ? flags.wR7 : flags.bR7;
           const r0Moved = color === "w" ? flags.wR0 : flags.bR0;
-          if (!r7Moved && getPiece(b, homeRow, 5) === "." && getPiece(b, homeRow, 6) === "." && getPiece(b, homeRow, 7) === rookChar) {
+          if (!r7Moved && getPiece(b, homeRow, 5) === DOT && getPiece(b, homeRow, 6) === DOT && getPiece(b, homeRow, 7) === rookChar) {
             moves.push({ r: homeRow, c: 6, castle: "K" });
           }
-          if (!r0Moved && getPiece(b, homeRow, 3) === "." && getPiece(b, homeRow, 2) === "." && getPiece(b, homeRow, 1) === "." && getPiece(b, homeRow, 0) === rookChar) {
+          if (!r0Moved && getPiece(b, homeRow, 3) === DOT && getPiece(b, homeRow, 2) === DOT && getPiece(b, homeRow, 1) === DOT && getPiece(b, homeRow, 0) === rookChar) {
             moves.push({ r: homeRow, c: 2, castle: "Q" });
           }
         }
@@ -277,16 +282,16 @@
       let nb = b;
       const ch = getPiece(nb, fromR, fromC);
       nb = setPiece(nb, toR, toC, ch);
-      nb = setPiece(nb, fromR, fromC, ".");
+      nb = setPiece(nb, fromR, fromC, DOT);
       if (ch === "P" && toR === 0) nb = setPiece(nb, toR, toC, "Q");
       if (ch === "p" && toR === 7) nb = setPiece(nb, toR, toC, "q");
       if (ch.toUpperCase() === "K" && Math.abs(toC - fromC) === 2) {
         if (toC === 6) {
           nb = setPiece(nb, fromR, 5, getPiece(nb, fromR, 7));
-          nb = setPiece(nb, fromR, 7, ".");
+          nb = setPiece(nb, fromR, 7, DOT);
         } else if (toC === 2) {
           nb = setPiece(nb, fromR, 3, getPiece(nb, fromR, 0));
-          nb = setPiece(nb, fromR, 0, ".");
+          nb = setPiece(nb, fromR, 0, DOT);
         }
       }
       return nb;
@@ -306,12 +311,3 @@
           const midBoard = applyMove(boardStr, r, c, r, midC);
           if (isKingInCheck(midBoard, color)) continue;
         }
-        const testBoard = applyMove(boardStr, r, c, m.r, m.c);
-        if (!isKingInCheck(testBoard, color)) {
-          legal.push(m);
-        }
-      }
-      return legal;
-    }
-
-    function hasAnyLegalMove(color) {
