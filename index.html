@@ -15,7 +15,7 @@ button,input{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity
 .field{width:100%;background:#0d1724;border:1px solid #304258;border-radius:10px;padding:12px 13px;color:white;outline:none}.field:focus{border-color:var(--gold)}.field-label{display:block;font-size:12px;color:#aebdd0;font-weight:700;margin:12px 0 6px}
 .auth-card{max-width:460px;margin:35px auto}.auth-tabs{display:flex;background:#0c1622;padding:4px;border-radius:11px;margin-bottom:18px}.auth-tabs button{flex:1;padding:10px;border-radius:8px;background:transparent;color:var(--muted);font-weight:700}.auth-tabs button.active{background:#26394f;color:white}.notice{padding:11px 13px;border-radius:10px;background:#1d2c3e;color:#c6d5e7;font-size:13px;margin:12px 0}.notice.error{background:#492932;color:#ffdadd}.notice.good{background:#1b423b;color:#c8f2e5}
 .dashboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.stat{background:#0d1724;border:1px solid #26374b;border-radius:13px;padding:14px}.stat strong{font:800 25px Manrope;display:block}.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
-.actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.room-code{font:800 24px Manrope;letter-spacing:4px;color:var(--gold2);padding:8px 0}.board-wrap{padding:14px;background:#0d1723;border-radius:16px;border:1px solid #2b3d51}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;overflow:hidden;border-radius:7px;box-shadow:0 8px 30px #0006}.square{aspect-ratio:1;display:grid;place-items:center;position:relative;cursor:pointer;user-select:none}.square.light{background:var(--sq-light)}.square.dark{background:var(--sq-dark)}.square.selected{box-shadow:inset 0 0 0 5px #f4c84e}.square.last{background-image:linear-gradient(#f4d35e70,#f4d35e70)}.square.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#183f31a8;position:absolute}.square.capture:after{content:"";position:absolute;inset:4px;border:5px solid #244d3c99;border-radius:50%}
+.actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.room-code{font:800 24px Manrope;letter-spacing:4px;color:var(--gold2);padding:8px 0}.board-wrap{padding:14px;background:#0d1723;border-radius:16px;border:1px solid #2b3d51}.board.thinking{opacity:.82;filter:saturate(.75)}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;overflow:hidden;border-radius:7px;box-shadow:0 8px 30px #0006}.square{aspect-ratio:1;display:grid;place-items:center;position:relative;cursor:pointer;user-select:none}.square.light{background:var(--sq-light)}.square.dark{background:var(--sq-dark)}.square.selected{box-shadow:inset 0 0 0 5px #f4c84e}.square.last{background-image:linear-gradient(#f4d35e70,#f4d35e70)}.square.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#183f31a8;position:absolute}.square.capture:after{content:"";position:absolute;inset:4px;border:5px solid #244d3c99;border-radius:50%}
 .piece{font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(25px,6.5vw,62px);line-height:1;z-index:1;filter:drop-shadow(0 2px 1px #0003)}.piece.white{color:#fffdf6;text-shadow:0 1px 2px #303030,1px 0 #777,-1px 0 #777}.piece.black{color:#18212a;text-shadow:0 1px 1px #ffffff80}
 .coord{position:absolute;font-size:9px;font-weight:800;opacity:.7}.coord.rank{top:3px;left:4px}.coord.file{bottom:2px;right:4px}
 .playerbar{display:flex;align-items:center;justify-content:space-between;background:#172638;border:1px solid #2b3d52;border-radius:12px;padding:10px 12px;margin:10px 0}.player-left{display:flex;align-items:center;gap:10px}.playerbar.active{border-color:#d9ad58;box-shadow:0 0 0 1px #d9ad5840}.player-name{font-weight:800;font-size:13px}.player-sub{font-size:11px;color:var(--muted)}.clock{font:800 19px Manrope;background:#0a1420;padding:6px 10px;border-radius:8px}
@@ -35,6 +35,17 @@ button,input{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity
 <div class="actions-grid" style="margin-top:16px"><button class="btn primary" id="createBtn">＋ Create a room</button><button class="btn secondary" id="copyBtn" disabled>Copy room code</button></div>
 <label class="field-label">Join with a room code</label><div style="display:flex;gap:8px"><input id="joinInput" class="field" maxlength="8" placeholder="ENTER CODE" style="text-transform:uppercase;letter-spacing:2px"><button class="btn secondary" id="joinBtn">Join</button></div>
 <div id="lobbyMessage" class="notice hidden"></div><div class="tiny" style="margin-top:16px">Create a room and send the code to your friend. They enter it here to join as Black.</div>
+<div class="card card-pad" style="margin-top:16px;background:linear-gradient(145deg,#192b3d,#121d2b)">
+<h2 class="card-title">♟ Play against the computer</h2>
+<p class="tiny" style="margin:-5px 0 12px">Practise on your own — no room code or second player needed.</p>
+<label class="field-label" for="aiDifficulty">Choose difficulty</label>
+<select id="aiDifficulty" class="field">
+<option value="easy">Easy · Beginner friendly</option>
+<option value="medium" selected>Medium · A balanced challenge</option>
+<option value="hard">Hard · For experienced players</option>
+</select>
+<button class="btn primary" id="startAiBtn" style="width:100%;margin-top:12px">Start game vs AI</button>
+</div>
 <button class="btn ghost how-button" id="howButton">How it works</button>
 </div></div>
 <div id="recordScreen" class="screen hidden">
@@ -55,7 +66,7 @@ button,input{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity
 <script>
 (()=>{"use strict";
 const $=id=>document.getElementById(id),glyph={wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"},files="abcdefgh";
-let peer=null,conn=null,chess=null,color="w",room="",name="",opponent="Opponent",selected=null,lastMove=null,connected=false,promo=null,finished=false,moveList=[];
+let peer=null,conn=null,chess=null,color="w",room="",name="",opponent="Opponent",selected=null,lastMove=null,connected=false,promo=null,finished=false,moveList=[],gameMode="online",aiDifficulty="medium",aiBusy=false;
 const statsKey="checkmate-peer-stats-v1";
 function stats(){try{return JSON.parse(localStorage.getItem(statsKey)||'{"wins":0,"losses":0,"draws":0}')}catch{return {wins:0,losses:0,draws:0}}}
 function saveStats(result){let s=stats();s[result]=(s[result]||0)+1;localStorage.setItem(statsKey,JSON.stringify(s));renderStats()}
@@ -66,18 +77,81 @@ function toast(t){$("toast").textContent=t;$("toast").classList.remove("hidden")
 function send(data){if(conn&&conn.open)conn.send(data)}
 function setConnected(v){connected=v;$("connection").textContent=v?"Connected":"Waiting";$("oppBar").classList.toggle("active",v&&chess&&chess.turn()===color);$("myBar").classList.toggle("active",v&&chess&&chess.turn()!==color)}
 function initGame(){chess=new Chess();selected=null;lastMove=null;finished=false;moveList=[];$("lobbyView").classList.add("hidden");$("gameView").classList.remove("hidden");$("roomCode").textContent=room;$("myName").textContent=name;$("myAvatar").textContent=name[0].toUpperCase();$("topUsername").textContent=name;$("topAvatar").textContent=name[0].toUpperCase();$("colour").textContent=color==="w"?"White":"Black";$("myLabel").textContent="You · "+(color==="w"?"White":"Black");$("oppLabel").textContent="Opponent · "+(color==="w"?"Black":"White");$("oppName").textContent=opponent;render();status()}
-function createRoom(){name=clean($("nameInput").value);if(!name)return msg("lobbyMessage","Enter a nickname first.","error");room=Math.random().toString(36).slice(2,8).toUpperCase();color="w";$("createBtn").disabled=true;msg("lobbyMessage","Creating room…");peer=new Peer("checkmate-"+room);peer.on("open",()=>{initGame();msg("gameMessage","Room created. Share the code with your friend.","good");$("copyBtn").disabled=false;setConnected(false)});peer.on("connection",c=>{if(conn){c.close();return}conn=c;wire();});peer.on("error",e=>{msg("lobbyMessage","Connection service error: "+e.type,"error");$("createBtn").disabled=false})}
-function joinRoom(){name=clean($("nameInput").value);room=$("joinInput").value.trim().toUpperCase();if(!name)return msg("lobbyMessage","Enter a nickname first.","error");if(!/^[A-Z0-9]{4,8}$/.test(room))return msg("lobbyMessage","Enter a valid room code.","error");color="b";msg("lobbyMessage","Connecting to room…");$("joinBtn").disabled=true;peer=new Peer();peer.on("open",()=>{conn=peer.connect("checkmate-"+room,{reliable:true});wire()});peer.on("error",e=>{msg("lobbyMessage","Could not connect: "+e.type+". Check the code and try again.","error");$("joinBtn").disabled=false})}
+function createRoom(){gameMode="online";name=clean($("nameInput").value);if(!name)return msg("lobbyMessage","Enter a nickname first.","error");room=Math.random().toString(36).slice(2,8).toUpperCase();color="w";$("createBtn").disabled=true;msg("lobbyMessage","Creating room…");peer=new Peer("checkmate-"+room);peer.on("open",()=>{initGame();msg("gameMessage","Room created. Share the code with your friend.","good");$("copyBtn").disabled=false;setConnected(false)});peer.on("connection",c=>{if(conn){c.close();return}conn=c;wire();});peer.on("error",e=>{msg("lobbyMessage","Connection service error: "+e.type,"error");$("createBtn").disabled=false})}
+function joinRoom(){gameMode="online";name=clean($("nameInput").value);room=$("joinInput").value.trim().toUpperCase();if(!name)return msg("lobbyMessage","Enter a nickname first.","error");if(!/^[A-Z0-9]{4,8}$/.test(room))return msg("lobbyMessage","Enter a valid room code.","error");color="b";msg("lobbyMessage","Connecting to room…");$("joinBtn").disabled=true;peer=new Peer();peer.on("open",()=>{conn=peer.connect("checkmate-"+room,{reliable:true});wire()});peer.on("error",e=>{msg("lobbyMessage","Could not connect: "+e.type+". Check the code and try again.","error");$("joinBtn").disabled=false})}
 function wire(){conn.on("open",()=>{if(color==="b"){conn.send({type:"hello",name});initGame();$("oppName").textContent="Connecting…"}else{setConnected(true);send({type:"hello",name});send({type:"state",fen:chess.fen(),moves:[]})}});conn.on("data",data=>{if(!data||typeof data!=="object")return;if(data.type==="hello"){opponent=clean(data.name)||"Opponent";$("oppName").textContent=opponent;$("detailOpp").textContent=opponent;setConnected(true);if(color==="w")send({type:"state",fen:chess.fen(),moves:moveList})}else if(data.type==="state"&&color==="b"){chess.load(data.fen);moveList=data.moves||[];lastMove=moveList.length?moveList[moveList.length-1]:null;render();status();}else if(data.type==="move"){chess.load(data.fen);moveList=data.moves||[];lastMove=data.lastMove;selected=null;render();status();if(data.result)endGame(data.result,"remote")}else if(data.type==="draw-offer"){if(confirm(opponent+" offers a draw. Accept?")){send({type:"draw-accepted"});endGame("draw","remote")}else toast("Draw offer declined.")}else if(data.type==="draw-accepted")endGame("draw","local");else if(data.type==="resign")endGame(color==="w"?"w":"b","local-resign");else if(data.type==="end")endGame(data.result,"remote")});conn.on("close",()=>{setConnected(false);msg("gameMessage","Opponent disconnected. You can wait or leave the game.","error")});conn.on("error",()=>msg("gameMessage","Connection problem. Try reconnecting.","error"))}
+
+function startAiGame(){
+ name=clean($("nameInput").value)||"Player";$("nameInput").value=name;
+ aiDifficulty=$("aiDifficulty").value;gameMode="ai";color="w";room="VS AI";opponent="Checkmate AI";conn=null;peer=null;
+ chess=new Chess();selected=null;lastMove=null;finished=false;moveList=[];aiBusy=false;connected=true;
+ $("lobbyView").classList.add("hidden");$("gameView").classList.remove("hidden");
+ $("roomCode").textContent="VS AI";$("myName").textContent=name;$("myAvatar").textContent=name[0].toUpperCase();
+ $("topUsername").textContent=name;$("topAvatar").textContent=name[0].toUpperCase();
+ $("colour").textContent="White";$("myLabel").textContent="You · White";$("oppLabel").textContent="Computer · Black";
+ $("oppName").textContent="Checkmate AI ("+aiDifficulty+")";$("detailOpp").textContent="Checkmate AI";
+ $("connection").textContent="Ready";$("gameMessage").classList.add("hidden");
+ $("drawBtn").disabled=true;$("drawBtn").title="Draw offers are only available in online matches";
+ render();status();toast("Game started — you're White.");
+}
+const pieceValue={p:100,n:320,b:335,r:500,q:900,k:20000};
+function evaluatePosition(g){
+ let score=0,board=g.board();
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){let p=board[r][c];if(!p)continue;let v=pieceValue[p.type];
+  let advance=p.color==="w"?6-r:r-1,center=(3.5-Math.abs(3.5-c))+(3.5-Math.abs(3.5-r));
+  if(p.type==="p")v+=advance*7+center*2;
+  else if(p.type==="n"||p.type==="b")v+=center*5;
+  else if(p.type==="q")v+=center*2;
+  score+=(p.color==="w"?v:-v);
+ }
+ return score;
+}
+function minimax(g,depth,alpha,beta){
+ if(g.in_checkmate())return g.turn()==="w"?-100000-depth:100000+depth;
+ if(g.in_stalemate()||g.in_draw()||depth<=0)return evaluatePosition(g);
+ let maximizing=g.turn()==="w",moves=g.moves({verbose:true});
+ moves.sort((a,b)=>((b.captured?pieceValue[b.captured]:0)-(a.captured?pieceValue[a.captured]:0))||((b.promotion?900:0)-(a.promotion?900:0)));
+ if(maximizing){let best=-Infinity;for(const m of moves){g.move({from:m.from,to:m.to,promotion:m.promotion});let score=minimax(g,depth-1,alpha,beta);g.undo();best=Math.max(best,score);alpha=Math.max(alpha,best);if(beta<=alpha)break;}return best;}
+ let best=Infinity;for(const m of moves){g.move({from:m.from,to:m.to,promotion:m.promotion});let score=minimax(g,depth-1,alpha,beta);g.undo();best=Math.min(best,score);beta=Math.min(beta,best);if(beta<=alpha)break;}return best;
+}
+function chooseAiMove(){
+ let moves=chess.moves({verbose:true});if(!moves.length)return null;
+ if(aiDifficulty==="easy"){
+  // Beginner-friendly: mostly simple legal moves, with a little preference for captures.
+  let pool=[];for(const m of moves){let weight=m.captured?3:1;if(m.san.includes("+"))weight+=1;for(let i=0;i<weight;i++)pool.push(m);}
+  return pool[Math.floor(Math.random()*pool.length)];
+ }
+ let depth=aiDifficulty==="hard"?4:2,best=[],bestScore=Infinity,game=chess;
+ // AI plays Black, so it minimizes the white-perspective evaluation.
+ moves.sort((a,b)=>((b.captured?pieceValue[b.captured]:0)-(a.captured?pieceValue[a.captured]:0)));
+ for(const m of moves){game.move({from:m.from,to:m.to,promotion:m.promotion});let score=minimax(game,depth-1,-Infinity,Infinity);game.undo();
+  if(score<bestScore){bestScore=score;best=[m];}else if(score===bestScore)best.push(m);
+ }
+ return best[Math.floor(Math.random()*best.length)];
+}
+function scheduleAiMove(){
+ if(gameMode!=="ai"||finished||aiBusy||chess.turn()!=="b")return;
+ aiBusy=true;$("status").textContent="Computer is thinking…";$("board").classList.add("thinking");
+ setTimeout(()=>{
+  if(gameMode!=="ai"||finished){aiBusy=false;return;}
+  let m=chooseAiMove();aiBusy=false;$("board").classList.remove("thinking");
+  if(!m)return;
+  let played=chess.move({from:m.from,to:m.to,promotion:m.promotion||"q"});if(!played)return;
+  lastMove={from:played.from,to:played.to};moveList.push({from:played.from,to:played.to,san:played.san});
+  render();status();let result=gameResult();if(result)endGame(result,"ai");
+ },aiDifficulty==="hard"?180:450);
+}
+
 function render(){if(!chess)return;let b=$("board");b.innerHTML="";let matrix=chess.board(),legal=selected?chess.moves({square:selected,verbose:true}):[];for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){let r=color==="w"?vr:7-vr,c=color==="w"?vc:7-vc,sq=files[c]+(8-r),p=matrix[r][c],el=document.createElement("button");el.className="square "+((r+c)%2===0?"light":"dark");if(selected===sq)el.classList.add("selected");if(lastMove&&(lastMove.from===sq||lastMove.to===sq))el.classList.add("last");if(legal.some(m=>m.to===sq))el.classList.add(p?"capture":"target");if(p){let sp=document.createElement("span");sp.className="piece "+(p.color==="w"?"white":"black");sp.textContent=glyph[p.color+p.type];el.appendChild(sp)}if(vc===0){let x=document.createElement("span");x.className="coord rank";x.textContent=8-r;el.appendChild(x)}if(vr===7){let x=document.createElement("span");x.className="coord file";x.textContent=files[c];el.appendChild(x)}el.onclick=()=>squareClick(sq);b.appendChild(el)}}
 function squareClick(sq){if(!connected||finished||chess.turn()!==color)return;let p=chess.get(sq);if(selected){let m=chess.moves({square:selected,verbose:true}).find(x=>x.to===sq);if(m){if(m.flags.includes("p")){promo={from:selected,to:sq};showPromo();return}makeMove(selected,sq);return}}if(p&&p.color===color){selected=sq;render()}else{selected=null;render()}}
 function showPromo(){$("promotionChoices").innerHTML=["q","r","b","n"].map(p=>`<button class="btn secondary" data-p="${p}">${glyph[color+p]} ${{q:"Queen",r:"Rook",b:"Bishop",n:"Knight"}[p]}</button>`).join("");$("promotionChoices").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{hidePromo();makeMove(promo.from,promo.to,b.dataset.p);promo=null});$("promotionModal").classList.remove("hidden")}
 function hidePromo(){$("promotionModal").classList.add("hidden")}
-function makeMove(from,to,promotion="q"){let m=chess.move({from,to,promotion});if(!m)return;lastMove={from,to};moveList.push({from,to,san:m.san});selected=null;render();status();let result=chess.game_over()?(chess.in_checkmate()?chess.turn()==="w"?"b":"w":"draw"):null;send({type:"move",fen:chess.fen(),moves:moveList,lastMove,result});if(result)endGame(result,"local")}
+function gameResult(){return chess.game_over()?(chess.in_checkmate()?(chess.turn()==="w"?"b":"w"):"draw"):null}
+function makeMove(from,to,promotion="q"){let m=chess.move({from,to,promotion});if(!m)return;lastMove={from,to};moveList.push({from,to,san:m.san});selected=null;render();status();let result=gameResult();if(gameMode==="ai"){if(result)endGame(result,"ai");else if(chess.turn()==="b")scheduleAiMove();}else{send({type:"move",fen:chess.fen(),moves:moveList,lastMove,result});if(result)endGame(result,"local")}}
 function status(){if(!chess)return;let t=chess.turn()==="w"?"White to move":"Black to move";if(chess.in_check())t+=" · Check!";if(chess.game_over())t=chess.in_checkmate()?"Checkmate!":chess.in_stalemate()?"Stalemate — draw":chess.in_draw()?"Draw":"Game over";$("status").textContent=t;$("history").innerHTML=moveList.map((m,i)=>`<div class="history-row"><span>${Math.floor(i/2)+1}${i%2?". … ":"."} ${m.san}</span><span class="muted">${i%2?"Black":"White"}</span></div>`).join("")||"Moves will appear here.";setConnected(connected)}
 function endGame(result,source){if(finished)return;finished=true;let won=result==="draw"?false:result===color;if(result==="draw")saveStats("draws");else saveStats(won?"wins":"losses");$("resultTitle").textContent=result==="draw"?"It's a draw":won?"Victory!":"Game over";$("resultText").textContent=result==="draw"?"The match ended in a draw.":won?"You won the match!":"Your opponent won this match.";if(source==="local-resign")$("resultText").textContent="You resigned.";if(source==="remote"&&result!=="draw")$("resultText").textContent="Your opponent finished the game.";if(source==="local")send({type:"end",result});$("resultModal").classList.remove("hidden")}
 function disconnect(){try{if(conn)conn.close();if(peer)peer.destroy()}catch{}peer=null;conn=null;connected=false}
-function backLobby(){disconnect();$("resultModal").classList.add("hidden");$("gameView").classList.add("hidden");$("lobbyView").classList.remove("hidden");showScreen("play");$("createBtn").disabled=false;$("joinBtn").disabled=false;$("copyBtn").disabled=true;msg("lobbyMessage","Back in the lobby. Create or join another room.","good")}
+function backLobby(){gameMode="online";aiBusy=false;$("board").classList.remove("thinking");$("drawBtn").disabled=false;disconnect();$("resultModal").classList.add("hidden");$("gameView").classList.add("hidden");$("lobbyView").classList.remove("hidden");showScreen("play");$("createBtn").disabled=false;$("joinBtn").disabled=false;$("copyBtn").disabled=true;msg("lobbyMessage","Back in the lobby. Create or join another room.","good")}
 function offerDraw(){if(!connected)return toast("Wait for your opponent to connect.");send({type:"draw-offer"});toast("Draw offer sent.")}
 function resign(){if(!confirm("Resign this game?"))return;send({type:"resign"});endGame(color==="w"?"b":"w","local-resign")}
 function copyCode(){if(!room)return;navigator.clipboard?.writeText(room).then(()=>toast("Room code copied!")).catch(()=>toast("Your room code is "+room))}
@@ -86,7 +160,7 @@ $("menuButton").onclick=()=>{let open=$("menuPop").classList.toggle("hidden")===
 $("menuPlay").onclick=()=>showScreen("play");$("menuRecord").onclick=()=>{renderStats();showScreen("record")};
 $("howButton").onclick=()=>$("howModal").classList.remove("hidden");$("closeHow").onclick=()=>$("howModal").classList.add("hidden");
 $("howModal").onclick=e=>{if(e.target===$("howModal"))$("howModal").classList.add("hidden")};
-$("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;$("copyBtn").onclick=copyCode;$("drawBtn").onclick=offerDraw;$("resignBtn").onclick=resign;$("leaveBtn").onclick=backLobby;$("againBtn").onclick=backLobby;$("cancelPromotion").onclick=hidePromo;
+$("startAiBtn").onclick=startAiGame;$("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;$("copyBtn").onclick=copyCode;$("drawBtn").onclick=offerDraw;$("resignBtn").onclick=resign;$("leaveBtn").onclick=backLobby;$("againBtn").onclick=backLobby;$("cancelPromotion").onclick=hidePromo;
 renderStats();
 })();
 </script></body></html>
